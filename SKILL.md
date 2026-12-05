@@ -1,6 +1,6 @@
 ---
 name: christmas-tree-cinematic
-description: "生成或定制 Three.js 单文件圣诞许愿树网页。用于电影级信封加载开场、圣诞树与四臂星河的散开聚合、极光雪谷、照片相框、背景音乐、透明毛玻璃控制面板，以及 MediaPipe 张掌/握拳/V 手势/捏合照片交互。依据 Winter Reverie 的视觉与状态架构生成个人 tree.html；不用于教学图表或一般 Three.js 场景。"
+description: "生成或定制 Three.js 单文件圣诞许愿树网页。用于电影级信封加载开场、圣诞树与四臂星河的散开聚合、极光雪谷、照片相框、背景音乐、透明毛玻璃控制面板，以及 MediaPipe 张掌/握拳/V 手势/捏合照片交互。依据 Winter Reverie 的视觉与状态架构生成个人 tree.html；不用于教学图表或一般 Three.js 场景。" 
 ---
 
 # Winter Reverie —— 电影级互动圣诞许愿树建筑师
