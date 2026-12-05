@@ -26,6 +26,7 @@
 
       #canvas-container canvas { display: block; width:100%!important; height:100%!important; touch-action: none; cursor: grab; }
       #canvas-container canvas.dragging { cursor: grabbing; }
+      .snow-valley-view #title-container { visibility: hidden; opacity: 0; pointer-events: none; }
       #interaction-help {
         position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
         width: min(570px, calc(100vw - 460px)); padding: 9px 16px;
@@ -1281,9 +1282,9 @@
                 const valleyDay={value:0},valleyDusk={value:0},valleyDawn={value:0};
                 const valleySunPosition={value:new THREE.Vector2(.5,.3)},valleySunStrength={value:0},valleySunDirection=new THREE.Vector3(0,.35,.94);
                 const valleyNightFog=new THREE.Color(0x09172d),valleyDayFog=new THREE.Color(0x94b9d1),valleyDuskFog=new THREE.Color(0xc98978),valleyDawnFog=new THREE.Color(0xd8a991),valleyFogColor=new THREE.Color();
-                let valleyRoot,valleySmoke,valleyHemi,valleyAmbient,valleySun,valleyWarmPool;
+                let valleyRoot,valleySmoke,valleyMist,valleyHemi,valleyAmbient,valleySun,valleyWarmPool;
                 const valleyPresets={
-                  dawn:{day:.68,dusk:.42,dawn:1,sunX:.18,sunY:.22,label:'晨曦',temperature:'−6°C',text:'晨雾沿着山谷流动，第一束金色日光擦亮雪峰，木屋烟囱升起炊烟。'},
+                  dawn:{day:.68,dusk:.42,dawn:1,sunX:.82,sunY:.22,label:'晨曦',temperature:'−6°C',text:'晨雾沿着山谷流动，第一束金色日光擦亮雪峰，木屋烟囱升起炊烟。'},
                   noon:{day:1,dusk:0,dawn:0,sunX:.66,sunY:.78,label:'正午',temperature:'−3°C',text:'太阳升至雪谷上空，冰雪映出清澈天光，松林投下细长冷蓝阴影。'},
                   dusk:{day:.72,dusk:1,dawn:0,sunX:.84,sunY:.18,label:'黄昏',temperature:'−5°C',text:'落日贴近山脊，雪峰被染成金粉与玫瑰色，谷底渐渐亮起木屋灯火。'},
                   night:{day:0,dusk:0,dawn:0,sunX:.5,sunY:.3,label:'夜晚',temperature:'−8°C',text:'月色映着蓝白雪原，极光漫过山脊，木屋灯火等你归来。'}
@@ -1310,6 +1311,7 @@
                 window.setValleyView=view=>{
                   if(!['tree','valley','ridge','cabin','summit'].includes(view))return;
                   valleyState.view=view;cinematicActive=true;
+                  document.body.classList.toggle('snow-valley-view',view==='valley');
                   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
                   document.getElementById('shot-status').textContent=({tree:'01 · 圣诞主景',valley:'02 · 雪谷全景',ridge:'03 · 山脊俯瞰',cabin:'04 · 木屋灯火',summit:'05 · 雪峰远眺'})[view];
                   // Camera state is independent of tree mode, focus, particle settings and immersion.
@@ -1319,7 +1321,7 @@
                 function updateCinematicCamera(dt) {
                   if(!cinematicActive)return;
                   const widthFit=Math.max(52,14/(Math.tan(THREE.MathUtils.degToRad(21))*camera.aspect));
-                  const shots={tree:[[0,3,widthFit],[0,1,0]],valley:[[0,56,112],[0,38,-150]],ridge:[[-65,40,12],[10,8,-78]],cabin:[[-17,-1,-14],[-32,valleyHeight(-32,-48)+2,-48]],summit:[[18,46,-40],[-18,42,-156]]};
+                  const shots={tree:[[0,3,widthFit],[0,1,0]],valley:[[0,80,112],[0,53,-150]],ridge:[[-65,40,12],[10,8,-78]],cabin:[[-17,-1,-14],[-32,valleyHeight(-32,-48)+2,-48]],summit:[[18,46,-40],[-18,42,-156]]};
                   const shot=shots[valleyState.view];shotPosition.fromArray(shot[0]);
                   if(camera.aspect<1&&valleyState.view!=='tree')shotPosition.z+=22;
                   if(valleyState.parallax&&STATE.mode!=='FOCUS'){shotPosition.x+=valleyState.pointerX*2.2;shotPosition.y-=valleyState.pointerY*1.2;}
@@ -1350,6 +1352,11 @@
                   scene.fog.density=THREE.MathUtils.damp(scene.fog.density,fogTarget,2,dt);
                   if(valleySmoke){valleySmoke.material.uniforms.uTime.value=elapsed;valleySmoke.material.uniforms.uWind.value=valleyState.wind;}
                   const drift=valleyRoot?.getObjectByName('ridge-spindrift');if(drift){drift.material.uniforms.uTime.value=elapsed;drift.material.uniforms.uWind.value=valleyState.wind;}
+                  if(valleyMist){
+                    const uniforms=valleyMist.material.uniforms;
+                    uniforms.uTime.value=elapsed;uniforms.uWind.value=valleyState.wind;
+                    uniforms.uBrightness.value=.18+valleyState.day*.82+valleyDawn.value*.12+valleyState.dusk*.08;
+                  }
                   if(snowPoints){snowPoints.material.uniforms.uWeather.value=valleyState.snow;snowPoints.visible=valleyState.snow>.005;}
                   updateCinematicCamera(dt);
                 }
@@ -2079,7 +2086,8 @@
                   const massif=(valleyNoise(x*.018-7,z*.022+5)-.5)*18;
                   const sharpRidge=(1-Math.abs(valleyNoise(x*.035+13,z*.047-9)*2-1))*15;
                   const brokenFace=(valleyNoise(x*.1+31,z*.13-17)-.5)*13+(valleyNoise(x*.24-9,z*.27+23)-.5)*6+(valleyNoise(x*.4+7,z*.37-4)-.5)*2;
-                  const peaks=34+spine*42+crags+massif+sharpRidge+brokenFace*wall;
+                  const fracturedSurface=(valleyNoise(x*.42+53,z*.46-21)-.5)*3.2+(valleyNoise(x*.66-8,z*.7+17)-.5)*1.2;
+                  const peaks=34+spine*42+crags+massif+sharpRidge+(brokenFace+fracturedSurface)*wall;
                   const gorge=Math.pow(Math.max(0,Math.sin(z*.16+x*.08)),12)*wall*5;
                   const headNoise=valleyNoise(x*.055,7);
                   const headwall=54*Math.exp(-Math.pow((z+205)/27,2))*(.35+.65*(1-Math.abs(headNoise*2-1)))*(1+(valleyNoise(x*.19,z*.13)-.5)*.18);
@@ -2144,8 +2152,9 @@
                       diffuseColor.rgb*=.76+strata*.34-gully*rockExposure*.24;
                       float sunFacing=max(0.,dot(normalize(vSlope),normalize(uValleySunDirection)));
                       float sunlitSnow=elevationSnow*pow(sunFacing,.7)*uValleyDay*snowCover;
-                      vec3 warmSnow=mix(vec3(1.,.9,.68),vec3(1.,.61,.34),uValleyDusk);
-                      diffuseColor.rgb=mix(diffuseColor.rgb,warmSnow,sunlitSnow*(.1+uValleyDawn*.12+uValleyDusk*.24));
+                      float warmAlpenglow=clamp(uValleyDusk*.82+uValleyDawn*.62,0.,1.);
+                      vec3 warmSnow=mix(vec3(1.,.9,.68),vec3(1.,.61,.34),warmAlpenglow);
+                      diffuseColor.rgb=mix(diffuseColor.rgb,warmSnow,sunlitSnow*(.1+uValleyDawn*.2+uValleyDusk*.24));
                       float coolCrevice=pow(1.-sunFacing,2.)*rockExposure;
                       diffuseColor.rgb*=1.-coolCrevice*(.18+.2*uValleyDay);
                       diffuseColor.rgb*=mix(.76,.98,sunFacing)*mix(1.,.92,uValleyDay);
@@ -2195,9 +2204,9 @@
                     for(let tier=0;tier<1;tier++){
                       const variation=valleyNoise(x*.37+i*.013,z*.41-i*.019);
                       dummy.position.set(x,y+height*tier*.34,z);dummy.rotation.set(0,i*2.399,0);dummy.scale.set(height*(.28-tier*.06),height*.75,height*(.28-tier*.06));dummy.updateMatrix();forest.setMatrixAt(n,dummy.matrix);
-                      pineColor.setHSL(.34+variation*.035,.28+variation*.18,.12+variation*.11);forest.setColorAt(n,pineColor);
+                      pineColor.setHSL(.34+variation*.035,.3+variation*.14,.19+variation*.12);forest.setColorAt(n,pineColor);
                       dummy.position.y+=height*.035;dummy.scale.x*=.9;dummy.scale.z*=.9;dummy.scale.y*=.94;dummy.updateMatrix();caps.setMatrixAt(n,dummy.matrix);
-                      capColor.setHSL(.57+variation*.018,.16+variation*.12,.72+variation*.1);caps.setColorAt(n,capColor);n++;
+                      capColor.setHSL(.57+variation*.018,.14+variation*.1,.78+variation*.08);caps.setColorAt(n,capColor);n++;
                     }
                   }
                   forest.count=caps.count=n;forest.instanceMatrix.needsUpdate=true;caps.instanceMatrix.needsUpdate=true;forest.instanceColor.needsUpdate=true;caps.instanceColor.needsUpdate=true;valleyRoot.add(forest,caps);
@@ -2206,6 +2215,34 @@
                   for(let i=0;i<240;i++){const x=(i%2?1:-1)*(48+Math.random()*35),z=-65-Math.random()*140;drift.push(x,valleyHeight(x,z)+1.5,z);driftSeeds.push(Math.random());}
                   const driftG=new THREE.BufferGeometry();driftG.setAttribute('position',new THREE.Float32BufferAttribute(drift,3));driftG.setAttribute('aSeed',new THREE.Float32BufferAttribute(driftSeeds,1));
                   const haze=new THREE.Points(driftG,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uTime:{value:0},uWind:{value:.35}},vertexShader:`attribute float aSeed;uniform float uTime;uniform float uWind;varying float vFade;void main(){float age=fract(aSeed+uTime*.028);vec3 p=position+vec3(age*(4.+uWind*8.),sin(age*3.14)*2.,age*2.);vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=clamp((16.+age*26.)*110./max(1.,-v.z),3.,48.);vFade=sin(age*3.14159)*.07;}`,fragmentShader:`varying float vFade;void main(){vec2 p=gl_PointCoord-.5;gl_FragColor=vec4(.65,.77,.89,exp(-dot(p,p)*15.)*vFade);}`}));haze.name='ridge-spindrift';haze.frustumCulled=false;valleyRoot.add(haze);
+                  const mistPositions=[],mistSeeds=[],mistSizes=[];
+                  for(let i=0;i<520;i++){
+                    const x=(Math.random()-.5)*48,z=-112-Math.random()*80;
+                    mistPositions.push(x,valleyHeight(x,z)+2+Math.random()*5,z);
+                    mistSeeds.push(Math.random());mistSizes.push(130+Math.random()*90);
+                  }
+                  const mistGeometry=new THREE.BufferGeometry();
+                  mistGeometry.setAttribute('position',new THREE.Float32BufferAttribute(mistPositions,3));
+                  mistGeometry.setAttribute('aSeed',new THREE.Float32BufferAttribute(mistSeeds,1));
+                  mistGeometry.setAttribute('aSize',new THREE.Float32BufferAttribute(mistSizes,1));
+                  valleyMist=new THREE.Points(mistGeometry,new THREE.ShaderMaterial({
+                    transparent:true,depthWrite:false,toneMapped:false,
+                    uniforms:{uTime:{value:0},uWind:{value:.35},uBrightness:{value:.18}},
+                    vertexShader:`attribute float aSeed;attribute float aSize;uniform float uTime;uniform float uWind;uniform float uBrightness;varying float vFade;varying float vBrightness;
+                      void main(){float phase=fract(aSeed+uTime*.012);vec3 p=position;
+                        p.x+=sin(uTime*.055+aSeed*17.)*(4.+uWind*4.)+uTime*(.16+uWind*.42);
+                        p.y+=sin(uTime*.12+aSeed*21.)*.45;p.z+=cos(uTime*.045+aSeed*11.)*2.;
+                        vec4 view=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*view;
+                        gl_PointSize=clamp(aSize*85./max(1.,-view.z),12.,110.);
+                        vFade=(.012+uBrightness*.045)*(.42+.58*sin(phase*3.14159))*exp(-max(0.,-view.z-80.)*.0015);
+                        vBrightness=uBrightness;}`,
+                    fragmentShader:`varying float vFade;varying float vBrightness;
+                      void main(){vec2 p=(gl_PointCoord-.5)*vec2(.9,1.35);float radius=length(p);
+                        float cloud=exp(-dot(p,p)*4.)*(1.-smoothstep(.36,.5,radius));
+                        vec3 tint=mix(vec3(.3,.43,.59),vec3(.88,.94,1.),clamp(vBrightness,0.,1.));
+                        gl_FragColor=vec4(tint,cloud*vFade);}`
+                  }));
+                  valleyMist.name='layered-valley-mist';valleyMist.frustumCulled=false;valleyRoot.add(valleyMist);
                 }
                 function createValleyCabins() {
                   const parts=[],windowParts=[],roofParts=[];
