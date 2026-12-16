@@ -1702,7 +1702,7 @@ irj6=!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!:.kJAO%!$~*!ua{1-f8L-~&*r98&nVEi^4#yn(_Y
     <div id="santa-dream-layer" aria-hidden="true">
       <div id="santa-dream-game-host"></div>
       <div id="santa-dream-veil" aria-hidden="true"><p id="santa-dream-loader">正在进入圣诞老人的梦境…</p></div>
-      <button id="santa-dream-return" type="button" aria-label="返回圣诞树" title="返回圣诞树">
+      <button id="santa-dream-return" type="button" aria-label="返回" title="返回">
         <svg viewBox="0 0 32 32" aria-hidden="true">
           <path d="M16 2.8l2 3.1 3.6-.5-.9 3.2 5.6 5.9h-3.7l5.7 6.3h-3.7l5.5 6.4H21v1.6H11v-1.6H2.9l5.5-6.4H4.7l5.7-6.3H6.7l5.6-5.9-.9-3.2 3.6.5z" fill="#247354"/>
           <path d="M16 3.8l1.2 2.3 2.6-.5-.8 2.4z" fill="#69b896"/>
@@ -6346,8 +6346,9 @@ void main() {
                   for(const id of ['slider-snow-count','slider-snow-size','slider-snow-speed','slider-aurora'])move(id,environment);
                   environment.insertAdjacentHTML('beforeend','<p class="studio-note">停雪不清除已有积雪。风雪增强下落与雾气，不覆盖风力和数量。极光在夜色中显现；强度为 0 即关闭。</p>');
                   const holiday=section('03  ·  圣诞彩蛋');
-                  // Always available for manual configuration; December 25 still auto-enables the mode during startup.
-                  holiday.hidden=false;
+                  // Always available in the editing page; exported sharing pages hide this section but keep the automatic birthday behavior.
+                  holiday.classList.add('holiday-egg-section');
+                  holiday.hidden=Boolean(EXPORTED_DATA);
                   holiday.innerHTML='<label class="control-label holiday-egg-toggle" for="holiday-egg-toggle"><input type="checkbox" id="holiday-egg-toggle" aria-describedby="holiday-effect-summary holiday-effect-description"><span>开启圣诞彩蛋模式</span><span id="holiday-egg-state" class="holiday-egg-state" aria-hidden="true">未开启</span></label><p id="holiday-effect-summary" class="studio-note">彩蛋当前关闭；可先调整下方参数，开启后生效。</p><p id="holiday-effect-description" class="studio-note">袜子与铃铛、雪地礼物、松树挂饰和烟花将一同出现。每年 12 月 25 日还会有圣诞老人驾驶雪橇从雪峰后来访，送来一封祝福信。双击站在雪地里的圣诞老人，还能进入梦境小游戏「纸上雪镇」。</p>';
                   holiday.querySelector('#holiday-egg-toggle').addEventListener('change',event=>window.setHolidayEggMode(event.currentTarget.checked));
                   const holidayControls=document.createElement('div');holidayControls.className='galaxy-controls';holidayControls.innerHTML='<h3>彩蛋效果参数</h3>';
