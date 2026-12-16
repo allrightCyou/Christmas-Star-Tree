@@ -6247,7 +6247,7 @@ void main() {
                   document.body.classList.remove('opening-active','opening-handoff');
                   window.setValleyView(valleyState.view);window.setUIVisible(false);
                   armInitialPanelHide();startupMetrics.ready=performance.now();
-                  if(isChristmasDay()){
+                  if(holidayEggMode&&isChristmasDay()){
                     await runHolidayDelivery();
                     window.setTimeout(()=>window.openInteractionGuide(),matchMedia('(prefers-reduced-motion: reduce)').matches?120:720);
                   }else window.setTimeout(()=>window.openInteractionGuide(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 720);
@@ -6346,10 +6346,10 @@ void main() {
                   for(const id of ['slider-snow-count','slider-snow-size','slider-snow-speed','slider-aurora'])move(id,environment);
                   environment.insertAdjacentHTML('beforeend','<p class="studio-note">停雪不清除已有积雪。风雪增强下落与雾气，不覆盖风力和数量。极光在夜色中显现；强度为 0 即关闭。</p>');
                   const holiday=section('03  ·  圣诞彩蛋');
-                  // Always available in the editing page; exported sharing pages hide this section but keep the automatic birthday behavior.
+                  // Always available in the editing page; exported sharing pages hide this section and inherit the exported on/off state.
                   holiday.classList.add('holiday-egg-section');
                   holiday.hidden=Boolean(EXPORTED_DATA);
-                  holiday.innerHTML='<label class="control-label holiday-egg-toggle" for="holiday-egg-toggle"><input type="checkbox" id="holiday-egg-toggle" aria-describedby="holiday-effect-summary holiday-effect-description"><span>开启圣诞彩蛋模式</span><span id="holiday-egg-state" class="holiday-egg-state" aria-hidden="true">未开启</span></label><p id="holiday-effect-summary" class="studio-note">彩蛋当前关闭；可先调整下方参数，开启后生效。</p><p id="holiday-effect-description" class="studio-note">袜子与铃铛、雪地礼物、松树挂饰和烟花将一同出现。每年 12 月 25 日还会有圣诞老人驾驶雪橇从雪峰后来访，送来一封祝福信。双击站在雪地里的圣诞老人，还能进入梦境小游戏「纸上雪镇」。</p>';
+                  holiday.innerHTML='<label class="control-label holiday-egg-toggle" for="holiday-egg-toggle"><input type="checkbox" id="holiday-egg-toggle" aria-describedby="holiday-effect-summary holiday-effect-description"><span>开启圣诞彩蛋模式</span><span id="holiday-egg-state" class="holiday-egg-state" aria-hidden="true">未开启</span></label><p id="holiday-effect-summary" class="studio-note">彩蛋当前关闭；可先调整下方参数，开启后生效。</p><p id="holiday-effect-description" class="studio-note">袜子与铃铛、雪地礼物、松树挂饰和烟花将一同出现。原版会在每年 12 月 25 日自动开启彩蛋；导出分享版时会保留导出当时的彩蛋开关状态。开启后，12 月 25 日还会有圣诞老人驾驶雪橇从雪峰后来访，送来一封祝福信。双击站在雪地里的圣诞老人，还能进入梦境小游戏「纸上雪镇」。</p>';
                   holiday.querySelector('#holiday-egg-toggle').addEventListener('change',event=>window.setHolidayEggMode(event.currentTarget.checked));
                   const holidayControls=document.createElement('div');holidayControls.className='galaxy-controls';holidayControls.innerHTML='<h3>彩蛋效果参数</h3>';
                   const holidayControlSpecs=[['bursts','烟花组数',0,8,1,' 组',0],['period','烟花间隔',3.5,10,.1,' s',1],['spread','绽放范围',.5,1.8,.05,'×',2],['brightness','烟花亮度',.4,2.5,.05,'×',2],['height','烟花上下位置',-20,20,1,' 格',0],['falling','节日飘落元素',0,36,3,' 个',0]];
@@ -6393,7 +6393,7 @@ void main() {
                   greetingActions.append(replayGreeting,resetGreeting);greetingControls.append(greetingActions);
                   syncHolidayReplayAvailability();
                   const greetingStatus=document.createElement('p');greetingStatus.id='holiday-letter-save-status';greetingStatus.className='studio-note';greetingStatus.setAttribute('role','status');greetingStatus.setAttribute('aria-live','polite');greetingStatus.textContent='编辑内容会保存到本机，并包含在分享版导出中。';greetingControls.append(greetingStatus);
-                  greetingControls.insertAdjacentHTML('beforeend','<p class="studio-note">每年 12 月 25 日自动播放；雪橇抵达后信件会自动拆封。重播按钮会重新播放完整飞行与拆信演出。较长的信件可在信纸内上下滚动阅读。</p>');holiday.append(greetingControls);
+                  greetingControls.insertAdjacentHTML('beforeend','<p class="studio-note">原版会在每年 12 月 25 日自动播放；分享版仅在导出前已开启彩蛋模式时保留彩蛋内容。雪橇抵达后信件会自动拆封，重播按钮会重新播放完整飞行与拆信演出。较长的信件可在信纸内上下滚动阅读。</p>');holiday.append(greetingControls);
                   const tree=section('04  ·  圣诞树与星河');
                   move('interaction-help',tree,null);
                   const modeButtons=interaction.querySelector('.interaction-grid');modeButtons.querySelectorAll('button').forEach((b,i)=>{b.dataset.mode=i?'SCATTER':'TREE';b.setAttribute('aria-pressed',String(!i));});tree.append(modeButtons);
@@ -6533,7 +6533,7 @@ void main() {
                       if(EXPORTED_DATA.config)applyExportedSettingsState({config:EXPORTED_DATA.config});
                       if(EXPORTED_DATA.settings)applyExportedSettingsState(EXPORTED_DATA.settings);
                   }
-                  const initialHolidayMode=isChristmasDay()||Boolean(EXPORTED_DATA?.settings?.holiday?.enabled);
+                  const initialHolidayMode=EXPORTED_DATA?Boolean(EXPORTED_DATA.settings?.holiday?.enabled):isChristmasDay();
 
                   await startupStage('折好信笺 · 准备渲染环境…',()=>{setupStudioControls();syncImportedSettingsUI();initThree();setupLights();createTextures();},.12);
                   window.setHolidayEggMode(initialHolidayMode);
